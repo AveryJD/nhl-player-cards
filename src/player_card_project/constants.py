@@ -3,6 +3,8 @@
 # ====================================================================================================
 
 # Imports
+import functools
+import json
 import os
 
 def find_project_dir(start_dir: str) -> str:
@@ -49,20 +51,30 @@ ASSETS_DIR = os.path.join(DATA_DIR, 'card_data', 'assets')
 # CARD GENERATION CONSTANTS
 # ====================================================================================================
 
-# Date card data was updated on, and the season it belongs to: only the current season's cards show this date (set it by hand when the data is refreshed)
-UPDATE_DATE = 'November 23, 2026'
-UPDATE_DATE_SEASON = '2026-2027'
+# The date the card data was updated on and the season it belongs to, saved with the card data by the analytics pipeline (card_data/update_date.json).
+# Only the current season's cards show the date
+_UPDATE_DATE_FILE = os.path.join(DATA_DIR, 'card_data', 'update_date.json')
+
+
+@functools.lru_cache(maxsize=1)
+def _saved_update_date() -> dict:
+    """The saved update date and its season ({'date': 'December 11, 2026', 'season': '2026-2027'})."""
+    if not os.path.isfile(_UPDATE_DATE_FILE):
+        raise FileNotFoundError(f'Missing {_UPDATE_DATE_FILE}: the analytics pipeline saves the card update date there when it processes the data')
+    with open(_UPDATE_DATE_FILE) as file:
+        return json.load(file)
 
 
 def update_date_for_season(season: str) -> str:
     """
-    The "Updated" date shown on a season's cards: the manually set UPDATE_DATE for the current season, and June 1 of the season's last year for every earlier one (its data is final).
+    The "Updated" date shown on a season's cards: the date saved with the card data for the current season, and June 1 of the season's last year for every earlier one (its data is final).
 
     :param season: A str representing the season ('YYYY-YYYY')
     :return: The date text for the card footer
     """
-    if season == UPDATE_DATE_SEASON:
-        result = UPDATE_DATE
+    saved = _saved_update_date()
+    if season == saved['season']:
+        result = saved['date']
     else:
         result = f'June 1, {season.split("-")[1]}'
     return result
@@ -141,9 +153,9 @@ HEADING_FONT_PATH = os.path.join(ASSETS_DIR, 'fonts', 'header.ttf')
 # Card color RGB values
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
-DARK = (39, 39, 39)
-SECTION_LIGHT = (236, 236, 236)
-SECTION_DARK = (54, 54, 54)
+DARK = (26, 26, 28)
+SECTION_LIGHT = (230, 232, 238)
+SECTION_DARK = (39, 39, 39)
 
 # Team primary color RBG values
 PRIMARY_COLORS = {
